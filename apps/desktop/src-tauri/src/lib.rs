@@ -12,11 +12,14 @@ mod cli;
 #[cfg(not(target_os = "linux"))]
 mod clipboard;
 mod frame;
+mod install;
 mod lan;
 mod language;
 mod local;
 mod main_window;
 mod panel;
+#[cfg(windows)]
+mod portable_update;
 #[cfg(target_os = "linux")]
 mod proxy;
 mod reminders;
@@ -24,6 +27,7 @@ mod reveal;
 mod safety;
 mod seen;
 mod shortcut;
+mod startup;
 mod tray_click;
 mod updates;
 mod widget;
@@ -38,6 +42,7 @@ use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::webview::NewWindowResponse;
 use tauri::{AppHandle, Emitter, Manager, RunEvent, Runtime, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+#[cfg(not(windows))]
 use tauri_plugin_autostart::MacosLauncher;
 #[cfg(windows)]
 use tauri_plugin_deep_link::DeepLinkExt;
@@ -297,8 +302,7 @@ fn tray(app: &AppHandle) -> tauri::Result<()> {
     #[cfg(not(target_os = "macos"))]
     let icon = app.default_window_icon().expect("tauri.conf.json has the app icon").clone();
     TrayIconBuilder::with_id(TRAY)
-        .icon(icon)
-        .icon_as_template(true)
+        .icon_templated(icon)
         .tooltip("NextTodo")
         .menu(&menu(app, 0)?)
         .show_menu_on_left_click(false)
@@ -371,11 +375,13 @@ pub fn run() {
             tracing::warn!("reloading a page whose renderer went: {e}");
         }
     });
+    // Windows starts at login from a Startup shortcut (src/startup.rs), without writing the registry.
+    #[cfg(not(windows))]
+    let builder = builder.plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec![HIDDEN])));
     builder
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
-        .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec![HIDDEN])))
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 // The panel's, the only one.
@@ -447,6 +453,9 @@ pub fn run() {
             safety::stuck_pages,
             cli::cli_status,
             cli::install_cli,
+            install::install_kind,
+            startup::startup_status,
+            startup::set_startup,
             shortcut::shortcut,
             shortcut::set_shortcut,
             shortcut::pause_shortcut,
@@ -468,6 +477,11 @@ pub fn run() {
         ])
         .setup(|app| {
             attachments::start(app.handle());
+            #[cfg(windows)]
+            {
+                let handle = app.handle().clone();
+                tauri::async_runtime::spawn_blocking(move || startup::refresh(&handle));
+            }
             // An AppImage brings a new command line with an update: the copy installed follows.
             #[cfg(target_os = "linux")]
             if app.env().appimage.is_some() {
@@ -565,7 +579,17 @@ pub fn run() {
                 _ => {}
             }
         })
-        .build(tauri::generate_context!())
+        .build({
+            let mut context = tauri::generate_context!();
+            // Windows builds are portable or installed by Scoop (which keeps `data` in its persist
+            // directory through a junction): everything stays in `data` beside the executable.
+            #[cfg(windows)]
+            {
+                context.config_mut().app.app_directories_override =
+                    Some(tauri::utils::config::AppDirectoriesOverride::Root("./data".into()));
+            }
+            context
+        })
         .expect("the app starts")
         .run(|app, event| match event {
             // Once the main window and the tray are there, and after a development build has put the default

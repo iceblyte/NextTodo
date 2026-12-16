@@ -2,7 +2,7 @@
 //! docs/desktop.md#命令行.
 
 use std::path::PathBuf;
-#[cfg(not(target_os = "linux"))]
+#[cfg(target_os = "macos")]
 use std::process::{Command, Output};
 
 use nexttodo_core::tr;
@@ -16,7 +16,12 @@ use tauri::AppHandle;
 #[serde(tag = "state", rename_all = "lowercase")]
 pub enum Status {
     Installed,
+    #[cfg(not(windows))]
     Missing,
+    #[cfg(windows)]
+    Portable {
+        path: String,
+    },
     #[cfg(not(windows))]
     Taken {
         by: String,
@@ -44,7 +49,7 @@ pub async fn install_cli(app: AppHandle, replace: bool) -> Result<(), String> {
 pub use platform::refresh;
 
 /// What to tell the user when a command failed: what it said goes to the log.
-#[cfg(not(target_os = "linux"))]
+#[cfg(target_os = "macos")]
 fn failed(output: &Output) -> String {
     tracing::warn!("installing the command line: {}", String::from_utf8_lossy(&output.stderr).trim());
     tr!("安装命令行失败，请稍后重试")
@@ -106,52 +111,31 @@ mod platform {
 
 #[cfg(windows)]
 mod platform {
-    use std::os::windows::process::CommandExt;
-
-    use base64::Engine;
-    use base64::engine::general_purpose::STANDARD;
-
     use super::*;
 
-    /// Puts `NEXTTODO_BIN` first in the user's PATH, ahead of a command line installed otherwise, as the
-    /// registry has it, `%variables%` unexpanded; then tells the programs running, Explorer among
-    /// them, as the system's own settings do.
-    const SCRIPT: &str = r#"
-$ErrorActionPreference = 'Stop'
-$key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Environment')
-$dirs = @($key.GetValue('Path', '', 'DoNotExpandEnvironmentNames') -split ';' | Where-Object { $_ })
-if ($dirs -notcontains $env:NEXTTODO_BIN) {
-  $key.SetValue('Path', (@($env:NEXTTODO_BIN) + $dirs) -join ';', 'ExpandString')
-  Add-Type -Namespace NextTodo -Name User32 -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr SendMessageTimeout(IntPtr window, uint message, UIntPtr w, string l, uint flags, uint timeout, out UIntPtr result);'
-  $result = [UIntPtr]::Zero
-  # WM_SETTINGCHANGE to every window, giving up on those that hang.
-  [void][NextTodo.User32]::SendMessageTimeout([IntPtr]0xffff, 0x1a, [UIntPtr]::Zero, 'Environment', 2, 5000, [ref]$result)
-}"#;
-    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-
-    pub fn status(_: &AppHandle) -> Result<Status, String> {
-        let bin = carried("bin")?;
-        let path = match windows_registry::CURRENT_USER.open("Environment").and_then(|k| k.get_string("Path")) {
-            Ok(path) => path,
-            // ERROR_FILE_NOT_FOUND: no PATH of the user's own yet.
-            Err(e) if e.code().0 as u32 == 0x8007_0002 => String::new(),
-            Err(e) => return Err(for_user(&tr!("读取命令行的状态"), &e)),
-        };
-        let on = path.split(';').any(|dir| dir.trim_end_matches('\\').eq_ignore_ascii_case(&bin.to_string_lossy()));
-        Ok(if on { Status::Installed } else { Status::Missing })
+    fn portable() -> Result<Status, String> {
+        let path = carried("bin")?.join("nexttodo.exe");
+        Ok(Status::Portable { path: path.display().to_string() })
     }
 
-    /// Adding to PATH replaces nothing: `replace` has nothing to do here.
+    /// A Scoop install has Scoop's shim in the PATH (`scoop\shims\nexttodo.exe`); a portable copy
+    /// does not touch PATH, and its bundled `bin\nexttodo.exe` is where it says.
+    pub fn status(_: &AppHandle) -> Result<Status, String> {
+        if crate::install::current() == crate::install::Kind::Scoop
+            && let Ok(exe) = std::env::current_exe()
+            && let Some(root) = crate::install::scoop_root(&exe)
+        {
+            let shims = root.join("shims");
+            if ["nexttodo.exe", "nexttodo.cmd", "nexttodo.ps1"].iter().any(|name| shims.join(name).is_file()) {
+                return Ok(Status::Installed);
+            }
+        }
+        portable()
+    }
+
+    /// Never writes the user's PATH: Scoop's shim or the bundled `bin\nexttodo.exe` is used instead.
     pub fn install(_: &AppHandle, _replace: bool) -> Result<(), String> {
-        // As UTF-16 in base64, which no quoting on the command line can garble.
-        let script = STANDARD.encode(SCRIPT.encode_utf16().flat_map(u16::to_le_bytes).collect::<Vec<_>>());
-        let output = Command::new("powershell.exe")
-            .args(["-NoProfile", "-NonInteractive", "-EncodedCommand", &script])
-            .env("NEXTTODO_BIN", carried("bin")?)
-            .creation_flags(CREATE_NO_WINDOW)
-            .output()
-            .map_err(|e| for_user(&tr!("安装命令行"), &e))?;
-        if output.status.success() { Ok(()) } else { Err(failed(&output)) }
+        Ok(())
     }
 }
 

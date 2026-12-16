@@ -15,7 +15,7 @@ import { startLock } from "./lock";
 import { NextTodo, invoke } from "./native";
 import { loadAccounts } from "./accounts";
 import { onAccountElsewhere } from "./session";
-import { registerWorker } from "./updates";
+import { loadInstallKind, registerWorker } from "./updates";
 import { ErrorBoundary } from "./ui/ErrorBoundary";
 import { listenForFailures } from "./ui/failures";
 import { preloadMarkdown } from "./ui/lazy-markdown";
@@ -84,7 +84,7 @@ if (!native && import.meta.env.PROD && "serviceWorker" in navigator) void regist
 
 /** What the app needs before it shows. */
 async function start() {
-  await Promise.all([loadServer(), loadMode(), loadAiMode(), loadAccounts()]);
+  await Promise.all([loadServer(), loadMode(), loadAiMode(), loadAccounts(), loadInstallKind()]);
   if (app) await (phoneApp ? mobile : desktop).listen();
   // Locked by now if left long enough, for nothing of the app to show (docs/design.md#隐私锁).
   if (!phoneApp) startLock(app === "desktop" ? await invoke<number>("run_id") : undefined);

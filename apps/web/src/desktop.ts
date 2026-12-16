@@ -362,8 +362,9 @@ export async function listen() {
 }
 
 /** Where the command line the app carries stands: on macOS its place may hold another one, `by` says
- * what (`apps/desktop/src-tauri/src/cli.rs`). */
-export type CliStatus = { state: "installed" | "missing" } | { state: "taken"; by: string };
+ * what (`apps/desktop/src-tauri/src/cli.rs`); on Windows a portable copy says where it is, since it
+ * does not change PATH. */
+export type CliStatus = { state: "installed" | "missing" } | { state: "portable"; path: string } | { state: "taken"; by: string };
 
 /** The command line the app carries: where it stands, and putting it where a terminal finds it, in
  * place of another one only when told to `replace` it. */
@@ -508,4 +509,11 @@ export const appIcon = {
 export const trayClick = {
   get: () => invoke<boolean>("tray_opens_main"),
   set: (main: boolean) => invoke<void>("set_tray_opens_main", { main }),
+};
+
+/** Starting at login (`apps/desktop/src-tauri/src/startup.rs`): a Startup shortcut on Windows,
+ * the autostart plugin elsewhere. */
+export const startup = {
+  get: () => invoke<boolean>("startup_status"),
+  set: (on: boolean) => invoke<void>("set_startup", { on }),
 };

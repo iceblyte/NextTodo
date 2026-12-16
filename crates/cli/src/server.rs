@@ -19,7 +19,25 @@ pub struct Config {
     pub token: String,
 }
 
+/// The app's folder when this executable is the command line the app carries (`<app>\bin\nexttodo.exe`),
+/// which keeps its configuration in the app's data folder, inside the portable or Scoop persist folder.
+#[cfg(windows)]
+fn bundled_app_dir(exe: &Path) -> Option<PathBuf> {
+    let bin = exe.parent()?;
+    if !bin.file_name()?.to_str()?.eq_ignore_ascii_case("bin") {
+        return None;
+    }
+    let app = bin.parent()?;
+    app.join("nexttodo-desktop.exe").is_file().then(|| app.to_path_buf())
+}
+
 fn config_path() -> anyhow::Result<PathBuf> {
+    #[cfg(windows)]
+    if let Ok(exe) = std::env::current_exe()
+        && let Some(app) = bundled_app_dir(&exe)
+    {
+        return Ok(app.join("data").join("cli").join("config.json"));
+    }
     let base = match std::env::var_os("XDG_CONFIG_HOME") {
         Some(dir) => PathBuf::from(dir),
         None => std::env::home_dir().context(tr!("无法找到用户主目录"))?.join(".config"),
@@ -90,6 +108,12 @@ fn local_dir() -> anyhow::Result<PathBuf> {
     if cfg!(target_os = "macos") {
         Ok(std::env::home_dir().context(tr!("无法找到用户主目录"))?.join("Library/Application Support").join(APP).join("local"))
     } else if cfg!(windows) {
+        #[cfg(windows)]
+        if let Ok(exe) = std::env::current_exe()
+            && let Some(app) = bundled_app_dir(&exe)
+        {
+            return Ok(app.join("data").join("local"));
+        }
         Ok(PathBuf::from(std::env::var_os("APPDATA").context(tr!("缺少 APPDATA 环境变量"))?).join(APP).join("local"))
     } else {
         // Where Tauri puts the app's data on Linux: $XDG_DATA_HOME when absolute, else ~/.local/share.

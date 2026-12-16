@@ -15,7 +15,6 @@
     "core:window:allow-set-badge-count",
     "core:window:allow-set-overlay-icon",
     "core:webview:allow-set-webview-zoom",
-    "autostart:default",
     {
       "identifier": "http:default",
       "allow": [{ "url": "https://*:*" }, { "url": "http://*:*" }]

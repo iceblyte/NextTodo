@@ -3,16 +3,21 @@
 //! docs/desktop.md#更新, docs/local.md#更新 and docs/design/updates.md#下载源.
 
 use std::sync::Mutex;
+#[cfg(not(windows))]
 use std::sync::atomic::{AtomicU8, AtomicU64, Ordering};
+#[cfg(not(windows))]
 use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 
 use tauri::ipc::Channel;
+#[cfg(not(windows))]
 use tauri::utils::config::BundleType;
 use tauri::{AppHandle, Manager, State, Url};
 use tauri_plugin_http::reqwest;
-use tauri_plugin_updater::{Update, UpdaterExt};
+use tauri_plugin_updater::Update;
+#[cfg(not(windows))]
+use tauri_plugin_updater::UpdaterExt;
 
 /// A version downloaded on Windows or as a deb or an rpm, installed when the app restarts: Windows's
 /// installer quits the app at once, and a deb or an rpm asks for the password (`pkexec`). macOS and
@@ -20,8 +25,9 @@ use tauri_plugin_updater::{Update, UpdaterExt};
 #[derive(Default)]
 pub struct Downloaded(Mutex<Option<(Update, Vec<u8>)>>);
 
+#[cfg(not(windows))]
 fn installs_on_restart() -> bool {
-    cfg!(windows) || matches!(tauri::utils::platform::bundle_type(), Some(BundleType::Deb | BundleType::Rpm))
+    matches!(tauri::utils::platform::bundle_type(), Some(BundleType::Deb | BundleType::Rpm))
 }
 
 /// Why looking for or getting a version failed, which the page tells the user in its words
@@ -39,11 +45,11 @@ impl Failure {
     /// Offline when the place could not be reached, else unavailable; logged under `doing`. Errors
     /// are logged without their address: the server's may have been typed with a password in it, and
     /// GitHub's downloads redirect to addresses signed for a while.
-    fn fetching(doing: &str, unreached: bool, e: impl std::fmt::Display) -> Self {
+    pub(crate) fn fetching(doing: &str, unreached: bool, e: impl std::fmt::Display) -> Self {
         (if unreached { Failure::Offline } else { Failure::Unavailable }).logged(doing, e)
     }
 
-    fn logged(self, doing: &str, e: impl std::fmt::Display) -> Self {
+    pub(crate) fn logged(self, doing: &str, e: impl std::fmt::Display) -> Self {
         tracing::warn!("{doing}: {e}");
         self
     }
@@ -53,6 +59,7 @@ impl Failure {
 /// address, or the latest release's, from these places in this order.
 #[derive(Deserialize)]
 #[serde(rename_all = "lowercase")]
+#[cfg_attr(windows, allow(dead_code, reason = "the page sends the update source on every platform; Windows builds ignore it"))]
 pub enum From {
     Server(String),
     Releases(Vec<Mirror>),
@@ -67,13 +74,18 @@ pub enum Mirror {
 }
 
 /// A release's files on GitHub, as the manifests name them; on AtomGit under the same paths.
+#[cfg(not(windows))]
 const GITHUB: &str = "https://github.com/JunieXD/NextTodo/releases";
+#[cfg(not(windows))]
 const ATOMGIT: &str = "https://atomgit.com/JunieXD/NextTodo/releases";
 /// AtomGit has no address for the latest release's files: its API names the release.
+#[cfg(not(windows))]
 const ATOMGIT_LATEST: &str = "https://api.atomgit.com/api/v5/repos/JunieXD/NextTodo/releases/latest";
 /// How long a place may take to give the manifest before the other is asked.
+#[cfg(not(windows))]
 const PATIENCE: Duration = Duration::from_secs(10);
 
+#[cfg(not(windows))]
 impl Mirror {
     /// `url`, a file of a release on GitHub, here.
     fn on(self, url: &str) -> String {
@@ -112,8 +124,8 @@ pub struct Found {
 /// How far the download of `version` has come, for the page to show: the percent, when its size is known.
 #[derive(Clone, Serialize)]
 pub struct Progress {
-    version: String,
-    percent: Option<u8>,
+    pub(crate) version: String,
+    pub(crate) percent: Option<u8>,
 }
 
 /// Downloads the version `from` offers when it is newer, and returns it; nothing when this one is the
@@ -126,51 +138,66 @@ pub async fn update(app: AppHandle, downloaded: State<'_, Downloaded>, from: Fro
     if tauri::is_dev() {
         return Ok(Found { version: None, mirror: None });
     }
-    let ((url, manifest), mirrors) = match from {
-        From::Server(url) => (manifest(&url).await?, Vec::new()),
-        From::Releases(order) => released(order).await?,
-    };
-    let updater = app
-        .updater_builder()
-        .endpoints(vec![url])
-        .and_then(|b| b.build())
-        .map_err(|e| Failure::Unavailable.logged("checking for updates", e))?;
-    let Some(mut update) = updater.restore_update(manifest).map_err(|e| Failure::Unavailable.logged("update manifest invalid", e))? else {
-        return Ok(Found { version: None, mirror: mirrors.first().copied() });
-    };
-    // The plugin's client brings no TLS crypto, and panics with none installed: its own check
-    // installs ring, which restoring an update skips. Installing fails only when one is already.
-    let _ = rustls::crypto::ring::default_provider().install_default();
-    let places: Vec<_> = if mirrors.is_empty() {
-        vec![(None, update.download_url.to_string())]
-    } else {
-        mirrors.iter().map(|&m| (Some(m), m.on(update.download_url.as_str()))).collect()
-    };
-    let mut got = None;
-    for (i, (mirror, at)) in places.iter().enumerate() {
-        update.download_url = Url::parse(at).map_err(|e| Failure::Unavailable.logged("update address invalid", e))?;
-        update.proxy = proxy(at).await?;
-        match download(&update, i + 1 < places.len(), &progress).await {
-            Ok(bytes) => {
-                got = Some((bytes, *mirror));
-                break;
-            }
-            Err(e) if i + 1 < places.len() => tracing::warn!("the update not downloaded from {mirror:?}, trying the next: {e:?}"),
-            Err(e) => return Err(e),
+    // Windows builds are portable: Scoop manages their updates, and a portable copy takes the next
+    // release from portable-releases (docs/desktop.md#更新).
+    #[cfg(windows)]
+    {
+        let _ = (from, &downloaded);
+        if crate::install::current() == crate::install::Kind::Scoop {
+            return Ok(Found { version: None, mirror: None });
         }
+        return Ok(Found { version: crate::portable_update::update(&app, &progress).await?, mirror: None });
     }
-    let (bytes, mirror) = got.expect("the last place's failure returned");
-    let version = update.version.clone();
-    if installs_on_restart() {
-        *downloaded.0.lock().expect("never poisoned") = Some((update, bytes));
-    } else {
-        update.install(bytes).map_err(|e| Failure::Install.logged("installing the update", e))?;
+    #[cfg(not(windows))]
+    {
+        let ((url, manifest), mirrors) = match from {
+            From::Server(url) => (manifest(&url).await?, Vec::new()),
+            From::Releases(order) => released(order).await?,
+        };
+        let updater = app
+            .updater_builder()
+            .endpoints(vec![url])
+            .and_then(|b| b.build())
+            .map_err(|e| Failure::Unavailable.logged("checking for updates", e))?;
+        let Some(mut update) = updater.restore_update(manifest).map_err(|e| Failure::Unavailable.logged("update manifest invalid", e))?
+        else {
+            return Ok(Found { version: None, mirror: mirrors.first().copied() });
+        };
+        // The plugin's client brings no TLS crypto, and panics with none installed: its own check
+        // installs ring, which restoring an update skips. Installing fails only when one is already.
+        let _ = rustls::crypto::ring::default_provider().install_default();
+        let places: Vec<_> = if mirrors.is_empty() {
+            vec![(None, update.download_url.to_string())]
+        } else {
+            mirrors.iter().map(|&m| (Some(m), m.on(update.download_url.as_str()))).collect()
+        };
+        let mut got = None;
+        for (i, (mirror, at)) in places.iter().enumerate() {
+            update.download_url = Url::parse(at).map_err(|e| Failure::Unavailable.logged("update address invalid", e))?;
+            update.proxy = proxy(at).await?;
+            match download(&update, i + 1 < places.len(), &progress).await {
+                Ok(bytes) => {
+                    got = Some((bytes, *mirror));
+                    break;
+                }
+                Err(e) if i + 1 < places.len() => tracing::warn!("the update not downloaded from {mirror:?}, trying the next: {e:?}"),
+                Err(e) => return Err(e),
+            }
+        }
+        let (bytes, mirror) = got.expect("the last place's failure returned");
+        let version = update.version.clone();
+        if installs_on_restart() {
+            *downloaded.0.lock().expect("never poisoned") = Some((update, bytes));
+        } else {
+            update.install(bytes).map_err(|e| Failure::Install.logged("installing the update", e))?;
+        }
+        Ok(Found { version: Some(version), mirror })
     }
-    Ok(Found { version: Some(version), mirror })
 }
 
 /// The latest release's manifest from the first of `order` that gives it within `PATIENCE`; and the
 /// places, that one first.
+#[cfg(not(windows))]
 async fn released(mut order: Vec<Mirror>) -> Result<((Url, serde_json::Value), Vec<Mirror>), Failure> {
     let mut failure = Failure::Unavailable;
     for i in 0..order.len() {
@@ -188,6 +215,7 @@ async fn released(mut order: Vec<Mirror>) -> Result<((Url, serde_json::Value), V
 
 /// The manifest at `url`, its downloads made full addresses: a server gives them relative to itself,
 /// so that it does not need to know its own address; a release in full.
+#[cfg(not(windows))]
 async fn manifest(url: &str) -> Result<(Url, serde_json::Value), Failure> {
     let url = Url::parse(url).map_err(|e| Failure::Unavailable.logged("update address invalid", e))?;
     let mut manifest: serde_json::Value =
@@ -205,7 +233,7 @@ async fn manifest(url: &str) -> Result<(Url, serde_json::Value), Failure> {
 }
 
 /// The file at `url`.
-async fn get(url: &str) -> Result<Vec<u8>, Failure> {
+pub(crate) async fn get(url: &str) -> Result<Vec<u8>, Failure> {
     let fetched = |e: reqwest::Error| {
         let e = e.without_url();
         Failure::fetching("checking for updates", e.is_connect() || e.is_timeout(), e)
@@ -232,6 +260,7 @@ async fn proxy(url: &str) -> Result<Option<Url>, Failure> {
 
 /// The update downloaded, and checked against its signature. `hurried`, it gives up on a place that
 /// sends nothing for 20 s, or after 10 s would at its pace take over two minutes more, for the next.
+#[cfg(not(windows))]
 async fn download(update: &Update, hurried: bool, progress: &Channel<Progress>) -> Result<Vec<u8>, Failure> {
     let (got, total, told) = (AtomicU64::new(0), AtomicU64::new(0), AtomicU8::new(u8::MAX));
     // A page gone meanwhile has nothing to show it on.
@@ -287,6 +316,12 @@ async fn download(update: &Update, hurried: bool, progress: &Channel<Progress>) 
 /// letting go of what it holds, such as the single instance's socket and local mode's data directory.
 #[tauri::command]
 pub async fn restart(app: AppHandle) -> Result<(), Failure> {
+    // A portable update staged from portable-releases is put in place as this app exits.
+    #[cfg(windows)]
+    if let Some(version) = crate::portable_update::staged(&app) {
+        crate::portable_update::apply_and_exit(&app, &version)?;
+        return Ok(());
+    }
     let handle = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
         // Held while installing, so that a second click waits for the first; kept should it fail,

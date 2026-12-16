@@ -81,7 +81,8 @@ local/
 | 平台 | `local/` 在 |
 |---|---|
 | macOS | `~/Library/Application Support/cn.juniexd.nexttodo/local` |
-| Windows | `%APPDATA%\cn.juniexd.nexttodo\local` |
+| Windows（便携版） | `<程序目录>\data\local` |
+| Windows（Scoop） | `<scoop>\persist\nexttodo\data\local` |
 | Linux | `~/.local/share/cn.juniexd.nexttodo/local`（设了 `XDG_DATA_HOME` 的在它下面） |
 | Android | App 内部存储的 `files/local` |
 | iOS | App 沙盒里的 `Library/Application Support/local` |

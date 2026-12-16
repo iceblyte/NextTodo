@@ -2414,5 +2414,7 @@
   "黄": "Yellow",
   "黑白": "Black and white",
   "黑色": "Black",
-  "默认": "Default"
+  "默认": "Default",
+  "便携版不修改系统 PATH，可直接使用 {{path}}": "The portable build does not modify the system PATH; use {{path}} directly",
+  "由 Scoop 管理，请在终端运行 scoop update nexttodo 更新": "Managed by Scoop; run scoop update nexttodo in a terminal to update"
 }

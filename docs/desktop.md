@@ -209,7 +209,12 @@
 
 ## 更新
 
-总体见[总体设计](design/updates.md)。用 `tauri-plugin-updater`：
+总体见[总体设计](design/updates.md)。Windows 便携版和 Scoop 版用自己的一套更新（`portable_update.rs`、`install.rs`）：
+
+- 安装方式按可执行文件路径判断：位于 `...\apps\nexttodo\current\` 下的是 Scoop 安装，其余是绿色便携版。
+- Scoop 版不在应用内下载更新，“关于”里提示在终端运行 `scoop update nexttodo`。
+- 绿色便携版向 `https://github.com/iceblyte/portable-releases` 取最新的 `nexttodo-v<版本>` 发布：下载 `nexttodo-v<版本>-windows-x64.zip` 和 `SHA256SUMS.txt`，比对 SHA-256 后解压到程序目录的 `data\updates\<版本>`。点“重启”后由后台 PowerShell 脚本等进程退出，替换 `nexttodo-desktop.exe`、`bin`、`app-icons` 和 `LICENSE`，保留 `data`，再启动新版本。失败时仍按下面的三类提示。
+- macOS、Linux 和上游安装包继续用 `tauri-plugin-updater`：
 
 - 版本 `1.0.<提交数>`，由 `deploy/build.sh` 打包时写入。`tauri build` 同时生成更新包和它的签名（`createUpdaterArtifacts`）：macOS 是 `NextTodo.app.tar.gz`（Intel 版的改名为 `NextTodo-x64.app.tar.gz`），Windows 直接用安装程序，Linux 直接用 AppImage、deb 和 rpm（`linux-x86_64-appimage`、`linux-x86_64-deb`、`linux-x86_64-rpm`，ARM 版的 `linux-aarch64-deb`、`linux-aarch64-rpm`，更新插件按 App 自己是哪种包取对应的一项）。构建脚本据此写出 `/app/desktop.json`（不含 Linux：它的包只在 Release 上，见[总体设计](design/updates.md)和[下载源](design/updates.md#下载源)），其中的下载地址是相对这个文件的路径，所以同一个镜像部署在哪个域名下都能用。
 - 启动时和之后每 6 小时，Rust 取 `<登录的服务器>/app/desktop.json`（Linux 和[本机模式](local.md#更新)取最新 Release 的 `desktop.json`，GitHub 慢或连不上时取 AtomGit 上的同一份，更新包也一样，见[下载源](design/updates.md#下载源)），把下载地址换成完整地址，交给更新插件判断版本、下载并校验签名。签名里记着版本号，必须和文件里写的一致。
@@ -224,12 +229,14 @@
 
 安装包里带着同一版本的命令行 `nexttodo`（用法见 [agent 接入](agent.md#命令行)）。设置里令牌下面有“命令行”一组：没装时点“安装”，装好后显示“已安装”，在终端里直接运行 `nexttodo`。App 更新后命令行也随之更新。
 
+Windows 便携版和 Scoop 版不修改用户 PATH 注册表：Scoop 版的 manifest 声明 `bin`，由 Scoop 在 `shims` 里生成 `nexttodo`，终端直接可用；绿色便携版把 `bin\nexttodo.exe` 留在程序目录里，设置页显示它的完整路径，供用户或 agent 直接调用（用户也可以自己把 `bin` 加进 PATH）。随 App 运行的 `bin\nexttodo.exe` 会把本地模式的地址文件和登录配置放在 App 的 `data` 目录里（Scoop 下即 persist 目录），不写到程序目录之外；单独下载的命令行仍按原来的位置存放。
+
 | | macOS | Windows | Linux |
 |---|---|---|---|
-| 在安装包里 | `NextTodo.app/Contents/MacOS/nexttodo`（Tauri 的 `externalBin`） | 安装目录下的 `bin\nexttodo.exe`（`resources`）。单独一个目录，加进 PATH 的只有它 | deb、rpm：`/usr/bin/nexttodo`（`externalBin`）。AppImage：包里的 `usr/bin/nexttodo`，每次启动时复制到数据目录的 `bin/nexttodo`（内容变了才写），因为 AppImage 运行时挂载在临时目录 |
-| 安装 | 在 `/usr/local/bin` 建指向它的符号链接；没有写权限时，由系统弹窗要管理员密码 | 把 `bin` 目录加到当前用户的 PATH 最前面 | deb、rpm 不用装，已在 PATH 里。AppImage 在 `~/.local/bin` 建指向那份副本的符号链接 |
-| 已安装 | 链接存在，并指向这个 App 里的命令行 | 当前用户的 PATH 里有这个目录 | deb、rpm 总是。AppImage：链接存在，并指向那份副本 |
-| App 更新后 | 链接指向的文件随 App 一起换成新版本 | 安装程序先把旧文件改名，再写入新文件 | deb、rpm 随包更新。AppImage 下次启动时副本换成新版本 |
+| 在安装包里 | `NextTodo.app/Contents/MacOS/nexttodo`（Tauri 的 `externalBin`） | 程序目录下的 `bin\nexttodo.exe`（`resources`） | deb、rpm：`/usr/bin/nexttodo`（`externalBin`）。AppImage：包里的 `usr/bin/nexttodo`，每次启动时复制到数据目录的 `bin/nexttodo`（内容变了才写），因为 AppImage 运行时挂载在临时目录 |
+| 安装 | 在 `/usr/local/bin` 建指向它的符号链接；没有写权限时，由系统弹窗要管理员密码 | Scoop 版由 manifest 的 `bin` 生成 shim；绿色版不修改 PATH，显示路径供直接使用 | deb、rpm 不用装，已在 PATH 里。AppImage 在 `~/.local/bin` 建指向那份副本的符号链接 |
+| 已安装 | 链接存在，并指向这个 App 里的命令行 | Scoop 的 `shims\nexttodo.exe` 存在；绿色版显示 `bin\nexttodo.exe` 的路径 | deb、rpm 总是。AppImage：链接存在，并指向那份副本 |
+| App 更新后 | 链接指向的文件随 App 一起换成新版本 | 便携更新替换 `bin\nexttodo.exe`；Scoop 更新由 shim 指向 `current` | deb、rpm 随包更新。AppImage 下次启动时副本换成新版本 |
 
 - macOS：
   - 从浏览器下载的 App 带隔离属性，安装时不去掉它。打开过的 App 受系统的“App 管理”保护，只有用户在“隐私与安全性 → App 管理”里允许过的程序才能修改；App 自己不在其中，用管理员身份运行也不行（macOS 27 上实测，`xattr` 被内核拒绝）。
@@ -248,7 +255,7 @@
 
 ## 开机自启
 
-设置“系统”里的“登录时启动”开关，用 `tauri-plugin-autostart`（macOS 写 LaunchAgent，Windows 写注册表的启动项，Linux 写 `~/.config/autostart` 下的 `.desktop` 文件，AppImage 记的是 AppImage 文件的路径：移动以后要从新位置打开，把开关关掉再打开；路径里有空格等字符时，`auto-launch` 0.6.1 起按各系统的规则加引号），读写失败时提示。开机启动时带 `--hidden`，只出现在菜单栏或托盘，不弹窗口；macOS 上也不占 Dock，打开窗口以后才出现在 Dock 里。Windows 上新出现的托盘图标默认收在任务栏右下角的“^”里，开机启动后像是没启动，所以第一次开机启动时弹一条通知“NextTodo 已在后台运行”，说图标在哪、可以拖到任务栏上，点它打开主窗口；只弹这一次，配置目录里的 `told-hidden` 记着；这个 App 的通知在 Windows 里关着时不弹，等通知打开以后的开机启动再弹。
+设置“系统”里的“登录时启动”开关。macOS 和 Linux 用 `tauri-plugin-autostart`（macOS 写 LaunchAgent，Linux 写 `~/.config/autostart` 下的 `.desktop` 文件，AppImage 记的是 AppImage 文件的路径：移动以后要从新位置打开，把开关关掉再打开；路径里有空格等字符时，`auto-launch` 0.6.1 起按各系统的规则加引号）。Windows 用 Startup 文件夹里的快捷方式 `NextTodo.lnk` 指向当前可执行文件（参数 `--hidden`），不写注册表；App 启动时如果快捷方式已存在就刷新它的目标路径，移动便携目录或 Scoop 更新后仍有效。读写失败时提示。开机启动时带 `--hidden`，只出现在菜单栏或托盘，不弹窗口；macOS 上也不占 Dock，打开窗口以后才出现在 Dock 里。Windows 上新出现的托盘图标默认收在任务栏右下角的“^”里，开机启动后像是没启动，所以第一次开机启动时弹一条通知“NextTodo 已在后台运行”，说图标在哪、可以拖到任务栏上，点它打开主窗口；只弹这一次，配置目录里的 `told-hidden` 记着；这个 App 的通知在 Windows 里关着时不弹，等通知打开以后的开机启动再弹。
 
 ## 构建
 
@@ -273,6 +280,8 @@ Tauri 构建前先运行 `apps/desktop/cli.sh`（`beforeBuildCommand`、`beforeD
 
 ## Windows 上的安装
 
+本 fork 发布的 Windows 版为便携 zip 和 Scoop 包（见下节），不使用 NSIS 安装程序；下面描述的是上游安装包的装法。
+
 | 怎么运行安装程序 | 装给谁 | 装在哪里 |
 |---|---|---|
 | 双击 | 当前用户，不需要管理员权限 | `%LOCALAPPDATA%\NextTodo` |
@@ -284,6 +293,12 @@ Tauri 构建前先运行 `apps/desktop/cli.sh`（`beforeBuildCommand`、`beforeD
 - 安装程序用自定义的 NSIS 模板 `src-tauri/windows/installer.nsi`：Tauri CLI 自带模板的副本，改的地方标着 `NextTodo:`。它仍按普通权限运行（Tauri 的 `currentUser` 模式），启动时选装法：已装给当前用户的装给当前用户；已装给所有用户的，或以管理员身份运行的（`UserInfo::GetAccountType` 是 `Admin`），装给所有用户，用 `SetShellVarContext all`，注册表写在 HKLM。要管理员权限而没有时，以 `runas` 带着原来的参数重新运行自己，再加上 `/ALLUSERS`（提升后可能是另一个账号，它自己装过的那份不算），和 NSIS 不放进参数里的 `/D=`（卸载程序是 `_?=`）。卸载程序按自己所在的目录是不是 HKLM 里记的安装位置来判断。
 - 不用 Tauri 的 `both` 模式：它要求最高权限，管理员用户每次安装和更新都弹 UAC，还多一页选装给谁。
 - 模板开头记着取自哪个版本的 Tauri CLI，`check.sh` 核对它和 `apps/desktop/package.json` 里的 `@tauri-apps/cli` 一致。升级 CLI 时从 tauri 仓库对应版本的 `crates/tauri-bundler/src/bundle/windows/nsis/installer.nsi` 重新取一份，再按 `NextTodo:` 标记改回来。
+
+## 便携版和 Scoop（Windows）
+
+- Windows 版按便携方式运行：Tauri 的 `appDirectoriesOverride` 把配置、数据、本地数据、附件缓存和 WebView2 的数据都定向到可执行文件旁的 `data` 目录（缓存在其下的 `caches`）。Scoop manifest 声明 `persist: data`，Scoop 会把 `current\data` 链接到 `persist\nexttodo\data`，升级和卸载时保留数据。
+- 不写注册表：开机自启只操作 Startup 文件夹的 `NextTodo.lnk`；命令行不修改用户 PATH；`nexttodo://` 协议不由便携版注册，关闭“弹窗提醒”改用系统通知时点击通知不能打开事项，弹窗卡片不受影响。
+- 便携 zip 只有一个顶层目录 `nexttodo-v<版本>-windows-x64\`，里面是可执行文件、`bin\nexttodo.exe`、`app-icons\` 和 `LICENSE`，不含 `data`；需要系统已有 WebView2 Runtime（Windows 10/11 通常自带）。
 
 ## Linux
 

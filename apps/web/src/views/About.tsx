@@ -12,7 +12,7 @@ import { Info } from "../ui/controls";
 import { Tip, forUser, useFeedback } from "../ui/feedback";
 import { Help, QQ_GROUP, REPOSITORY, SPONSOR } from "../ui/help";
 import { Icon } from "../ui/icons";
-import { appVersion, check, failureText, install, newer, progressText, restart, useChecked, useChecking, usePending, useProgress, useWorker } from "../updates";
+import { appVersion, check, failureText, install, installKindNow, newer, progressText, restart, useChecked, useChecking, usePending, useProgress, useWorker } from "../updates";
 import { Changelog } from "./Changelog";
 import { tr } from "../i18n";
 
@@ -160,6 +160,9 @@ function LastCheck() {
   const checked = useChecked();
   const pending = usePending();
   const progress = useProgress();
+  if (app === "desktop" && installKindNow() === "scoop") {
+    return <span className="folder-sub full">{tr("由 Scoop 管理，请在终端运行 scoop update nexttodo 更新")}</span>;
+  }
   // The desktop app's download, under way while it checks.
   if (progress && !pending) return <span className="folder-sub full">{progressText(progress)}</span>;
   const text = checking

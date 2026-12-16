@@ -1,11 +1,10 @@
 // In the desktop app: starting at login, in the menu bar or tray only, what a click on its icon opens, and
 // the panel's shortcut.
 
-import { disable, enable, isEnabled } from "@tauri-apps/plugin-autostart";
 import { X } from "lucide-react";
 import { type KeyboardEvent, useCallback, useEffect, useRef, useState } from "react";
 import { desktopOs } from "../api/http";
-import { type Shortcut, shortcut, trayClick } from "../desktop";
+import { type Shortcut, shortcut, startup, trayClick } from "../desktop";
 import { Select, Switch } from "../ui/controls";
 import { Tip, forUser, useFeedback } from "../ui/feedback";
 import { Icon } from "../ui/icons";
@@ -30,13 +29,13 @@ function StartAtLogin() {
   const { snack } = useFeedback();
   const [on, setOn] = useState<boolean | null>(null);
   useEffect(() => {
-    isEnabled().then(setOn, (e) => snack(forUser(tr("读取开机自启设置"), e)));
+    startup.get().then(setOn, (e) => snack(forUser(tr("读取开机自启设置"), e)));
   }, [snack]);
   if (on === null) return null;
   const toggle = async (to: boolean) => {
     try {
-      await (to ? enable() : disable());
-      setOn(await isEnabled());
+      await startup.set(to);
+      setOn(await startup.get());
     } catch (e) {
       snack(forUser(to ? tr("开启开机自启") : tr("关闭开机自启"), e));
     }

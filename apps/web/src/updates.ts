@@ -59,6 +59,24 @@ const track = (p: Progress) => {
   told();
 };
 
+/** How a Windows copy of the desktop app was installed: portable zip or Scoop (docs/desktop.md#更新).
+ * Elsewhere it is the standard install. */
+export type InstallKind = "standard" | "portable" | "scoop";
+
+let installKind: InstallKind = "standard";
+
+/** Whether the desktop app is portable or installed by Scoop. */
+export const installKindNow = () => installKind;
+
+/** Asks the desktop app how it was installed, before the first update check. */
+export async function loadInstallKind() {
+  if (app !== "desktop") return;
+  installKind = await invoke<InstallKind>("install_kind").catch((e: unknown) => {
+    console.warn("install kind not read", e);
+    return "standard";
+  });
+}
+
 /** In a browser, the service worker that keeps the web app for opening offline; none in the apps, nor
  * where the browser gives none (docs/web.md#经-http-打开). */
 let worker: ServiceWorkerRegistration | null = null;
@@ -138,7 +156,10 @@ let local = false;
 
 /** Where updates come from: the server signed in to, or the latest release (`GITHUB`). A server has no iOS app, and SideStore
  * knows one source only; nor a HarmonyOS one, nor a Linux one, too big for its image (docs/design/updates.md). */
-const source = () => (local || app === "ios" || app === "harmony" || (app === "desktop" && desktopOs === "Linux") ? GITHUB : serverUrl());
+const source = () =>
+  local || app === "ios" || app === "harmony" || (app === "desktop" && (desktopOs === "Linux" || installKind !== "standard"))
+    ? GITHUB
+    : serverUrl();
 
 /** The JSON at `url`, failing as `check` tells of it. */
 async function fetchJson<T>(url: string): Promise<T> {
@@ -177,6 +198,12 @@ export async function check({ local: signedInLocal, now = false }: { local: bool
     checked = 0;
     staged = false;
     if (pending?.kind === "apk") set(null);
+  }
+  // Scoop updates the whole app itself: nothing to download or install here.
+  if (app === "desktop" && installKind === "scoop") {
+    lastChecked = { at: Date.now(), failure: null, staged: false, server: false };
+    told();
+    return;
   }
   if ((!now && Date.now() - checked < EVERY_MS) || pending?.kind === "restart") return;
   checking = true;

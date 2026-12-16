@@ -5,9 +5,14 @@
 set -euo pipefail
 
 triple=${TAURI_ENV_TARGET_TRIPLE:-$(rustc --print host-tuple)}
+host=$(rustc -vV | sed -n 's/^host: //p')
 cd "$(dirname "$0")/../.."
 if [[ $triple == *-windows-* ]]; then
-  cargo xwin build --release --locked -p nexttodo-cli --target "$triple"
+  if [[ $triple == "$host" ]]; then
+    cargo build --release --locked -p nexttodo-cli --target "$triple"
+  else
+    cargo xwin build --release --locked -p nexttodo-cli --target "$triple"
+  fi
   ext=.exe
 else
   cargo build --release --locked -p nexttodo-cli --target "$triple"

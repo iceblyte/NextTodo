@@ -77,9 +77,9 @@ function useCommandLine() {
     const now = await cli.status().catch((e: unknown) => void snack(forUser(tr("读取命令行的状态"), e)));
     if (!now) return false;
     setStatus(now);
-    if (now.state === "installed") return true;
+    if (now.state === "installed" || now.state === "portable") return true;
     const replace = now.state === "taken";
-    const body = tr("{{v1}}/nexttodo 当前{{v2}}，将替换为 NextTodo 自带的命令行。", { v1: desktopOs === "Linux" ? "~/.local/bin" : "/usr/local/bin", v2: replace ? now.by : "" });
+    const body = tr("{{v1}}/nexttodo 当前{{v2}}，将替换为 NextTodo 自带的命令行。", { v1: desktopOs === "Linux" ? "~/.local/bin" : "/usr/local/bin", v2: replace && now.state === "taken" ? now.by : "" });
     if (replace && !(await confirm({ title: tr("替换已有的 nexttodo？"), body, ok: tr("替换"), danger: true }))) return false;
     return cli.install(replace).then(
       () => (setStatus({ state: "installed" }), snack({ Windows: tr("已安装命令行，新打开的终端即可使用"), Linux: tr("已安装命令行，如终端中未找到，请重新登录一次"), macOS: tr("已安装命令行") }[desktopOs]), true),
@@ -105,9 +105,11 @@ function CommandLine({ status, install }: ReturnType<typeof useCommandLine>) {
             </span>
             <span className="folder-main">
               <span>nexttodo</span>
-              <span className="folder-sub">{status && sub[status.state]}</span>
+              <span className="folder-sub full">
+                {status && (status.state === "portable" ? tr("便携版不修改系统 PATH，可直接使用 {{path}}", { path: status.path }) : sub[status.state])}
+              </span>
             </span>
-            {status && status.state !== "installed" && (
+            {status && status.state !== "installed" && status.state !== "portable" && (
               <button className="text-btn" onClick={() => void install()}>
                 {status.state === "taken" ? tr("替换") : tr("安装")}
               </button>

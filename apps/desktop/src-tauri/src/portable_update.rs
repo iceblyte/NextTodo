@@ -205,12 +205,22 @@ pub async fn update(app: &AppHandle, progress: &Channel<Progress>) -> Result<Opt
 
 const APPLY: &str = r#"
 $ErrorActionPreference = 'Stop'
-$log = Join-Path (Split-Path -Parent $env:NEXTTODO_STAGE) 'apply.log'
+function Clean([string]$p) {
+  if ($p.StartsWith('\\?\UNC\')) { return '\\' + $p.Substring(8) }
+  if ($p.StartsWith('\\?\')) { return $p.Substring(4) }
+  return $p
+}
 try {
-  try { Wait-Process -Id ([int]$env:NEXTTODO_PID) -Timeout 30 -ErrorAction SilentlyContinue } catch {}
-  Start-Sleep -Milliseconds 700
-  $install = $env:NEXTTODO_INSTALL
-  $stage = $env:NEXTTODO_STAGE
+  $install = Clean $env:NEXTTODO_INSTALL
+  $stage = Clean $env:NEXTTODO_STAGE
+  $exe = Clean $env:NEXTTODO_EXE
+  $log = Join-Path (Split-Path -Parent $stage) 'apply.log'
+  $targetPid = [int]$env:NEXTTODO_PID
+  for ($i = 0; $i -lt 120; $i++) {
+    if (-not (Get-Process -Id $targetPid -ErrorAction SilentlyContinue)) { break }
+    Start-Sleep -Milliseconds 250
+  }
+  Start-Sleep -Milliseconds 500
   $items = Get-ChildItem -LiteralPath $stage -Force | Where-Object { $_.Name -ne '.complete' }
   foreach ($item in $items) {
     $dest = Join-Path $install $item.Name
@@ -241,14 +251,31 @@ try {
     }
     if (-not $done) { throw "无法替换 $dest" }
   }
-  Start-Process -FilePath $env:NEXTTODO_EXE -WorkingDirectory $install
+  Start-Process -FilePath $exe -WorkingDirectory $install
   Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue
 } catch {
-  "[$(Get-Date -Format o)] $($_.Exception.Message)" | Out-File -LiteralPath $log -Encoding utf8 -Append
+  try {
+    $stagePath = if ($stage) { $stage } else { $env:NEXTTODO_STAGE }
+    $log = Join-Path (Split-Path -Parent $stagePath) 'apply.log'
+    "[$(Get-Date -Format o)] $($_.Exception.Message)" | Out-File -LiteralPath $log -Encoding utf8 -Append
+  } catch {}
 } finally {
   Remove-Item -LiteralPath $MyInvocation.MyCommand.Path -Force -ErrorAction SilentlyContinue
 }
 "#;
+
+/// Paths from Tauri come with a `\\?\` verbatim prefix, which Windows PowerShell's cmdlets can fail
+/// on (`Split-Path` returns nothing): hand the helper plain paths.
+fn plain(path: &Path) -> PathBuf {
+    let text = path.to_string_lossy();
+    if let Some(rest) = text.strip_prefix(r"\\?\UNC\") {
+        PathBuf::from(format!(r"\\{rest}"))
+    } else if let Some(rest) = text.strip_prefix(r"\\?\") {
+        PathBuf::from(rest)
+    } else {
+        path.to_owned()
+    }
+}
 
 /// Puts the staged update in place after this process exits, then starts the new version.
 pub fn apply_and_exit(app: &AppHandle, version: &str) -> Result<(), Failure> {
@@ -261,11 +288,11 @@ pub fn apply_and_exit(app: &AppHandle, version: &str) -> Result<(), Failure> {
     std::fs::write(&script, APPLY).map_err(|e| Failure::Install.logged("applying the update", e))?;
     Command::new("powershell.exe")
         .args(["-NoProfile", "-WindowStyle", "Hidden", "-ExecutionPolicy", "Bypass", "-File"])
-        .arg(&script)
+        .arg(plain(&script))
         .env("NEXTTODO_PID", std::process::id().to_string())
-        .env("NEXTTODO_STAGE", &stage)
-        .env("NEXTTODO_INSTALL", install)
-        .env("NEXTTODO_EXE", &exe)
+        .env("NEXTTODO_STAGE", plain(&stage))
+        .env("NEXTTODO_INSTALL", plain(install))
+        .env("NEXTTODO_EXE", plain(&exe))
         .creation_flags(CREATE_NO_WINDOW)
         .spawn()
         .map_err(|e| Failure::Install.logged("applying the update", e))?;
@@ -321,6 +348,13 @@ mod tests {
         assert_eq!((tag.as_str(), version.as_str()), ("nexttodo-v1.0.10", "1.0.10"));
         assert_eq!(compare("1.0.10", "1.0.9"), Ordering::Greater);
         assert_eq!(compare("1.0.9", "1.0.9"), Ordering::Equal);
+    }
+
+    #[test]
+    fn verbatim_paths_are_stripped_for_powershell() {
+        assert_eq!(plain(Path::new(r"\\?\C:\Users\me\data\updates\1.0.10")), PathBuf::from(r"C:\Users\me\data\updates\1.0.10"));
+        assert_eq!(plain(Path::new(r"\\?\UNC\server\share\data")), PathBuf::from(r"\\server\share\data"));
+        assert_eq!(plain(Path::new(r"C:\plain\path")), PathBuf::from(r"C:\plain\path"));
     }
 
     #[test]

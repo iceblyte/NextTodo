@@ -242,6 +242,7 @@ git remote set-url --add --push origin https://atomgit.com/JunieXD/NextTodo.git
 - 三个脚本都要求工作区干净。
 - `release.sh` 推送镜像或传 AtomGit 失败时停下，不发 GitHub Release；已经推上去的标签和传上去的文件不撤回，修好后在同一个提交上重跑（AtomGit 上同名的文件会被覆盖）。
 - 安装包和命令行的文件名不带版本号（`NextTodo-android.apk`、`NextTodo-ios.ipa`、`NextTodo-harmony.hap`、`NextTodo-macos-arm64.dmg`、`NextTodo-macos-x64.dmg`、`NextTodo-windows-x64-setup.exe`、`NextTodo-linux-x64.AppImage`、`NextTodo-linux-x64.deb`、`NextTodo-linux-x64.rpm`、`NextTodo-linux-arm64.deb`、`NextTodo-linux-arm64.rpm`、`nexttodo-<平台>`、`nexttodo-server-linux-<架构>.tar.gz`），`https://github.com/JunieXD/NextTodo/releases/latest/download/<文件名>` 总是下载最新版，官网、README 和 App 都用这个地址。
+- 本 fork 的 Windows 发行不经过 `deploy/build.sh` / `deploy/release.sh`：用 `deploy/package-windows-portable.ps1` 在 Windows 上构建便携 zip，发布到 [portable-releases](https://github.com/iceblyte/portable-releases)，并同步 [scoop-bucket](https://github.com/iceblyte/scoop-bucket) 的 `bucket/nexttodo.json`；见[桌面 App](desktop.md#便携版和-scoopwindows)。
 
 ## 官网
 

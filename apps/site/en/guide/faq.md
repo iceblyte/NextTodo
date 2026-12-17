@@ -9,7 +9,7 @@ The questions asked most in the QQ group. Each answer comes first; follow the li
 | Device | Download |
 |---|---|
 | Android phone | `NextTodo-android.apk` |
-| Windows computer | `NextTodo-windows-x64-setup.exe` |
+| Windows computer | `nexttodo-v<version>-windows-x64.zip` from [portable-releases](https://github.com/iceblyte/portable-releases/releases), or install `iceblyte/nexttodo` with Scoop |
 | Linux computer (Ubuntu, Debian and the like) | `NextTodo-linux-x64.deb` |
 | Linux computer (Fedora, openSUSE) | `NextTodo-linux-x64.rpm` |
 | Linux computer (other distributions) | `NextTodo-linux-x64.AppImage` |
@@ -19,15 +19,15 @@ The questions asked most in the QQ group. Each answer comes first; follow the li
 | iPhone | Not downloaded directly: install it with SideStore, see [iOS](./install#ios) |
 | HarmonyOS phone (HarmonyOS 5 or later) | `NextTodo-harmony.hap`, installed with a sideloading tool, see [HarmonyOS](./install#harmonyos) |
 
-The ones starting with a lowercase `nexttodo-` are the [command line](./agent#cli) for agents, and those starting with `nexttodo-server-` the [server](./server#no-docker) without Docker, not the app; the other `.tar.gz`, `.sig` and `.json` files and `SHA256SUMS` are for automatic updates and checking downloads. Most people need none of them.
+The ones starting with a lowercase `nexttodo-` are the [command line](./agent#cli) for agents, and those starting with `nexttodo-server-` the [server](./server#no-docker) without Docker, not the app; the other `.tar.gz`, `.sig` and `.json` files and `SHA256SUMS` are for automatic updates and checking downloads. Most people need none of them. The Windows portable and Scoop builds bundle the command line with the app (`bin\nexttodo.exe`, or the `nexttodo` shim under Scoop), so there is no separate download.
 
 ### Edge says the installer "isn't commonly downloaded" and blocks it {#edge-download}
 
-The Windows installer isn't signed, which costs money, and few people download it, so Edge blocks it. In the downloads list, hover over it, click "…" on its right and choose "Keep"; when asked, click "Show more", then "Keep anyway". Windows asks once more as it runs, see [Windows](./install#windows).
+The Windows portable build isn't signed, which costs money, and few people download it, so Edge blocks it. In the downloads list, hover over it, click "…" on its right and choose "Keep"; when asked, click "Show more", then "Keep anyway". Windows asks once more as it runs, see [Windows](./install#windows).
 
 ### The app says it's up to date, but GitHub has a newer version? {#app-update}
 
-When connected to a server, the Android, macOS and Windows apps get their updates from that server, so they go no further than the server's version: upgrade the server first. An administrator taps "Upgrade" in "Settings → Server"; without an "Upgrade" button, or when that fails, upgrade with the commands in [Upgrades](./server#升级). Once the server is upgraded, the apps fetch the new version by themselves; to check right away, tap "App version" in "Settings → About".
+When connected to a server, the Android, macOS and Windows apps get their updates from that server, so they go no further than the server's version: upgrade the server first. An administrator taps "Upgrade" in "Settings → Server"; without an "Upgrade" button, or when that fails, upgrade with the commands in [Upgrades](./server#升级). Once the server is upgraded, the apps fetch the new version by themselves; to check right away, tap "App version" in "Settings → About". The Windows portable build's built-in updater gets new versions from [portable-releases](https://github.com/iceblyte/portable-releases); Scoop installations update with `scoop update nexttodo`.
 
 The apps on iPhone and Linux, and local mode, don't go through a server and get their updates from GitHub (from a mirror in China when GitHub is slow).
 

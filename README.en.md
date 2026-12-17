@@ -66,7 +66,8 @@ How to use each feature is in [Basics](https://juniexd.github.io/NextTodo/en/gui
 | HarmonyOS | Install [NextTodo-harmony.hap](https://github.com/JunieXD/NextTodo/releases/latest/download/NextTodo-harmony.hap) with a sideloading tool, see [Download and install](https://juniexd.github.io/NextTodo/en/guide/install#harmonyos) | HarmonyOS 5 or later |
 | macOS | [NextTodo-macos-arm64.dmg](https://github.com/JunieXD/NextTodo/releases/latest/download/NextTodo-macos-arm64.dmg) | Apple silicon, macOS 14 or later |
 | macOS | [NextTodo-macos-x64.dmg](https://github.com/JunieXD/NextTodo/releases/latest/download/NextTodo-macos-x64.dmg) | Intel, macOS 14 or later |
-| Windows | [NextTodo-windows-x64-setup.exe](https://github.com/JunieXD/NextTodo/releases/latest/download/NextTodo-windows-x64-setup.exe) | Windows 10 or 11, x64 |
+| Windows | Download the latest `nexttodo-v<version>-windows-x64.zip` from [portable-releases](https://github.com/iceblyte/portable-releases/releases) | Windows 10 or 11, x64, run it straight from the folder |
+| Windows | Install with [Scoop](https://scoop.sh): `scoop bucket add iceblyte https://github.com/iceblyte/scoop-bucket`, then `scoop install iceblyte/nexttodo` | Windows 10 or 11, x64 |
 | Linux | [NextTodo-linux-x64.deb](https://github.com/JunieXD/NextTodo/releases/latest/download/NextTodo-linux-x64.deb) | Ubuntu 22.04, Debian 12 or later, x86_64 |
 | Linux | [NextTodo-linux-x64.rpm](https://github.com/JunieXD/NextTodo/releases/latest/download/NextTodo-linux-x64.rpm) | Fedora 38, openSUSE Tumbleweed or later, x86_64 |
 | Linux | [NextTodo-linux-x64.AppImage](https://github.com/JunieXD/NextTodo/releases/latest/download/NextTodo-linux-x64.AppImage) | Other distributions with glibc 2.39 or later, x86_64 |
@@ -74,7 +75,14 @@ How to use each feature is in [Basics](https://juniexd.github.io/NextTodo/en/gui
 | Web | Open the [app page](https://juniexd.github.io/NextTodo/app/): no server, the data stays in that browser; on a phone it can be added to the home screen | No sync with other devices |
 | Web | Open the server's address in a browser; it can be installed as a PWA | A server set up first |
 
-The iOS app isn't on the App Store: install it with [SideStore](https://sidestore.io) and your own Apple ID, at no cost, renewing it in SideStore every 7 days. The HarmonyOS app isn't on Huawei's AppGallery: a sideloading tool signs and installs it with your own Huawei account; Huawei phones on HarmonyOS 4 and earlier take the Android installer. The macOS and Windows installers aren't commercially signed. macOS blocks the first launch: click "Open Anyway" in System Settings → Privacy & Security. When Windows shows SmartScreen, click "More info → Run anyway"; a double-click installs for the current user, running as administrator installs for all users. On Linux, install the deb with `sudo apt install ./NextTodo-linux-x64.deb`, on Fedora the rpm with `sudo dnf install ./NextTodo-linux-x64.rpm`; make the AppImage executable and run it. See [Download and install](https://juniexd.github.io/NextTodo/en/guide/install) on the website.
+The iOS app isn't on the App Store: install it with [SideStore](https://sidestore.io) and your own Apple ID, at no cost, renewing it in SideStore every 7 days. The HarmonyOS app isn't on Huawei's AppGallery: a sideloading tool signs and installs it with your own Huawei account; Huawei phones on HarmonyOS 4 and earlier take the Android installer. The macOS and Windows builds aren't commercially signed. macOS blocks the first launch: click "Open Anyway" in System Settings → Privacy & Security. When the Windows portable build shows SmartScreen, click "More info → Run anyway". On Linux, install the deb with `sudo apt install ./NextTodo-linux-x64.deb`, on Fedora the rpm with `sudo dnf install ./NextTodo-linux-x64.rpm`; make the AppImage executable and run it. Other platforms' installation steps are in [Download and install](https://juniexd.github.io/NextTodo/en/guide/install) on the website.
+
+**Windows portable build and Scoop** (how this fork ships Windows):
+
+- **Portable**: unpack and run `nexttodo-desktop.exe`. Settings, local-mode data, reminders, caches, staged updates and WebView2 data all stay in the `data\` folder beside the executable; nothing is written to the registry, and deleting the folder uninstalls the app. Requires the WebView2 Runtime (Windows 10/11 usually includes it). Built-in "Check for updates" downloads new versions from [portable-releases](https://github.com/iceblyte/portable-releases), verifies SHA-256, replaces the program files on restart and keeps `data`.
+- **Scoop**: data lives in `%USERPROFILE%\scoop\persist\nexttodo\data` (or your custom Scoop root); update with `scoop update nexttodo` and uninstall with `scoop uninstall nexttodo`. When installed by Scoop, the app's "Check for updates" only points to `scoop update nexttodo`.
+- **Start at login**: toggled in Settings; it only creates or removes `NextTodo.lnk` in the Startup folder, never the registry, and `scoop uninstall` removes the shortcut.
+- **Command line**: bundled as `bin\nexttodo.exe`. With Scoop, Scoop's shim provides the `nexttodo` command; the portable build leaves the system PATH untouched, so use `bin\nexttodo.exe` directly. See [Desktop](docs/desktop.md#便携版和-scoopwindows) (in Chinese).
 
 ### 2. Choose how to use it
 
@@ -117,6 +125,7 @@ More in the [guide](https://juniexd.github.io/NextTodo/en/guide/).
 | Point the command line at the development server | `nexttodo login --url http://127.0.0.1:8080` |
 | Package the iOS app (an unsigned IPA) | `cd apps/web && pnpm ios:build` |
 | Build a release (the server image's contents and every installer) | `deploy/build.sh` |
+| Package the Windows portable build (zip and SHA-256, version from `deploy/version` plus commit count) | `powershell -NoProfile -ExecutionPolicy Bypass -File deploy/package-windows-portable.ps1` |
 | Preview the website | `cd apps/site && pnpm dev` |
 
 Building the Android, iOS and desktop apps is covered in [Android](docs/android.md#构建和签名), [iOS](docs/ios.md#构建和发布) and [Desktop](docs/desktop.md#构建), releasing in [Deployment](docs/deploy.md#构建发布). Read [AGENTS.md](AGENTS.md) before contributing. The development docs are in Chinese.

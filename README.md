@@ -66,7 +66,8 @@ App 可以只在本机使用，不需要服务器和账号，几台设备之间�
 | 鸿蒙 | 用侧载工具安装 [NextTodo-harmony.hap](https://github.com/JunieXD/NextTodo/releases/latest/download/NextTodo-harmony.hap)，见[下载和安装](https://juniexd.github.io/NextTodo/guide/install#harmonyos) | HarmonyOS 5 及以上 |
 | macOS | [NextTodo-macos-arm64.dmg](https://github.com/JunieXD/NextTodo/releases/latest/download/NextTodo-macos-arm64.dmg) | Apple 芯片，macOS 14 及以上 |
 | macOS | [NextTodo-macos-x64.dmg](https://github.com/JunieXD/NextTodo/releases/latest/download/NextTodo-macos-x64.dmg) | Intel 芯片，macOS 14 及以上 |
-| Windows | [NextTodo-windows-x64-setup.exe](https://github.com/JunieXD/NextTodo/releases/latest/download/NextTodo-windows-x64-setup.exe) | Windows 10 或 11，x64 |
+| Windows | 从 [portable-releases](https://github.com/iceblyte/portable-releases/releases) 下载最新 `nexttodo-v<版本>-windows-x64.zip` | Windows 10 或 11，x64，解压即用 |
+| Windows | 用 [Scoop](https://scoop.sh) 安装：`scoop bucket add iceblyte https://github.com/iceblyte/scoop-bucket` 后 `scoop install iceblyte/nexttodo` | Windows 10 或 11，x64 |
 | Linux | [NextTodo-linux-x64.deb](https://github.com/JunieXD/NextTodo/releases/latest/download/NextTodo-linux-x64.deb) | Ubuntu 22.04、Debian 12 及更新的版本，x86_64 |
 | Linux | [NextTodo-linux-x64.rpm](https://github.com/JunieXD/NextTodo/releases/latest/download/NextTodo-linux-x64.rpm) | Fedora 38、openSUSE Tumbleweed 及更新的版本，x86_64 |
 | Linux | [NextTodo-linux-x64.AppImage](https://github.com/JunieXD/NextTodo/releases/latest/download/NextTodo-linux-x64.AppImage) | 其他发行版，glibc 2.39 及以上，x86_64 |
@@ -74,7 +75,14 @@ App 可以只在本机使用，不需要服务器和账号，几台设备之间�
 | 网页 | 打开[应用页](https://juniexd.github.io/NextTodo/app/)，不用服务器，数据存在这个浏览器里；手机上可以添加到主屏幕 | 不能和别的设备同步 |
 | 网页 | 用浏览器打开服务器的地址，可以安装为 PWA | 需要先部署服务端 |
 
-iOS App 不上架 App Store，用 [SideStore](https://sidestore.io) 和自己的 Apple ID 安装，不用花钱，但每 7 天要在 SideStore 里续签一次。鸿蒙 App 不上架华为应用市场，用侧载工具和自己的华为账号签名安装，鸿蒙 4 及以前的华为手机装 Android 的安装包。macOS 和 Windows 的安装包没有经过商业签名。macOS 首次打开会被拦下，到“系统设置 → 隐私与安全性”中点击“仍要打开”；Windows 出现 SmartScreen 提示时，点击“更多信息 → 仍要运行”；双击安装只装给当前用户，以管理员身份运行装给所有用户。Linux 上用 `sudo apt install ./NextTodo-linux-x64.deb` 安装 deb，Fedora 上用 `sudo dnf install ./NextTodo-linux-x64.rpm` 安装 rpm；AppImage 加上可执行权限后直接运行。详见官网的[下载和安装](https://juniexd.github.io/NextTodo/guide/install)。
+iOS App 不上架 App Store，用 [SideStore](https://sidestore.io) 和自己的 Apple ID 安装，不用花钱，但每 7 天要在 SideStore 里续签一次。鸿蒙 App 不上架华为应用市场，用侧载工具和自己的华为账号签名安装，鸿蒙 4 及以前的华为手机装 Android 的安装包。macOS 和 Windows 的安装包没有经过商业签名。macOS 首次打开会被拦下，到“系统设置 → 隐私与安全性”中点击“仍要打开”；Windows 便携版出现 SmartScreen 提示时，点击“更多信息 → 仍要运行”。Linux 上用 `sudo apt install ./NextTodo-linux-x64.deb` 安装 deb，Fedora 上用 `sudo dnf install ./NextTodo-linux-x64.rpm` 安装 rpm；AppImage 加上可执行权限后直接运行。其他平台的安装步骤详见官网的[下载和安装](https://juniexd.github.io/NextTodo/guide/install)。
+
+**Windows 便携版和 Scoop**（本 fork 的 Windows 发布方式）：
+
+- **便携版**：解压后运行 `nexttodo-desktop.exe`。设置、本机模式数据、提醒、缓存、更新暂存和 WebView2 数据都保存在可执行文件旁的 `data\` 目录里，不写注册表；删除整个文件夹即卸载。需要系统已有 WebView2 Runtime（Windows 10/11 通常自带）。内置的“检查更新”会从 [portable-releases](https://github.com/iceblyte/portable-releases) 下载新版本、校验 SHA-256，重启时替换程序文件并保留 `data`。
+- **Scoop**：数据保存在 `%USERPROFILE%\scoop\persist\nexttodo\data`（或自定义 Scoop 根目录），用 `scoop update nexttodo` 更新、`scoop uninstall nexttodo` 卸载。检测到 Scoop 安装后，App 内的“检查更新”只提示运行 `scoop update nexttodo`。
+- **开机自启**：在设置中开关，只创建或删除 Startup 文件夹里的 `NextTodo.lnk`，不写注册表；Scoop 卸载时会清理该快捷方式。
+- **命令行**：随包提供 `bin\nexttodo.exe`。Scoop 安装后由 Scoop 的 shim 直接提供 `nexttodo` 命令；便携版不修改系统 PATH，可直接使用 `bin\nexttodo.exe`。详见[桌面 App](docs/desktop.md#便携版和-scoopwindows)。
 
 ### 2. 选择用法
 
@@ -117,6 +125,7 @@ curl -fsSL https://juniexd.github.io/NextTodo/install.sh | sh
 | 命令行连开发版 | `nexttodo login --url http://127.0.0.1:8080` |
 | 打包 iOS App（不签名的 IPA） | `cd apps/web && pnpm ios:build` |
 | 构建发布（服务端镜像内容和各端安装包） | `deploy/build.sh` |
+| 打包 Windows 便携版（zip 与 SHA-256，版本取自 `deploy/version` 加提交数） | `powershell -NoProfile -ExecutionPolicy Bypass -File deploy/package-windows-portable.ps1` |
 | 官网本地预览 | `cd apps/site && pnpm dev` |
 
 Android、iOS 和桌面 App 的构建见 [Android](docs/android.md#构建和签名)、[iOS](docs/ios.md#构建和发布) 和[桌面 App](docs/desktop.md#构建)，发布流程见[部署](docs/deploy.md#构建发布)。参与开发前请先读 [AGENTS.md](AGENTS.md)。

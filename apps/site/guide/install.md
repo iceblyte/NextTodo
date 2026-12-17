@@ -165,15 +165,26 @@ NextTodo 不上架华为应用市场，用侧载工具安装：工具用你自�
 
 ## Windows
 
-要求 Windows 10 或 11，x64。
+要求 Windows 10 或 11，x64。本 fork 的 Windows 版提供便携 zip 和 Scoop 包，没有安装程序。
 
-1. 下载 [NextTodo-windows-x64-setup.exe](https://github.com/JunieXD/NextTodo/releases/latest/download/NextTodo-windows-x64-setup.exe)，双击运行。
-2. 出现“Windows 已保护你的电脑”时，点击“更多信息”，再点击“仍要运行”。原因和 macOS 一样，安装程序没有付费签名。
-3. 按提示完成安装，系统缺少 WebView2 时会自动下载。
-   - 双击运行只装给当前用户，不需要管理员权限。
-   - 要装给这台电脑的所有用户，右键安装程序选“以管理员身份运行”，以后更新时会请求管理员权限。
-   - 已经装过的仍按原来的方式更新；要换一种装法，先在 Windows 设置里卸载原来的。
-4. [选择用法](./#modes)。
+### 便携版 {#windows-portable}
+
+1. 从 [portable-releases](https://github.com/iceblyte/portable-releases/releases) 下载最新的 `nexttodo-v<版本>-windows-x64.zip` 并解压。
+2. 运行 `nexttodo-desktop.exe`。出现“Windows 已保护你的电脑”时，点击“更多信息”，再点击“仍要运行”：便携包没有付费签名。
+3. 所有数据（设置、本机模式数据、提醒、缓存和 WebView2 数据）都保存在可执行文件旁的 `data\` 目录里，不写注册表；删除整个文件夹即卸载。需要系统已有 WebView2 Runtime（Windows 10/11 通常自带）。
+4. 内置的“检查更新”会从 portable-releases 下载新版本、校验 SHA-256，重启时替换程序文件并保留 `data`。
+5. [选择用法](./#modes)。
+
+### Scoop {#windows-scoop}
+
+在 PowerShell 里运行：
+
+```powershell
+scoop bucket add iceblyte https://github.com/iceblyte/scoop-bucket
+scoop install iceblyte/nexttodo
+```
+
+数据保存在 `%USERPROFILE%\scoop\persist\nexttodo\data`（或自定义 Scoop 根目录）；用 `scoop update nexttodo` 更新、`scoop uninstall nexttodo` 卸载。Scoop 安装后，App 内的“检查更新”只提示运行 `scoop update nexttodo`，命令行 `nexttodo` 由 Scoop 的 shim 提供。
 
 ### 托盘和小窗 {#windows-tray}
 

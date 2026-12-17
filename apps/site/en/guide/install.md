@@ -165,15 +165,26 @@ To keep Next, the calendar or a folder on the desktop, click "Add widget" in "Se
 
 ## Windows
 
-Requires Windows 10 or 11, x64.
+Requires Windows 10 or 11, x64. This fork ships Windows as a portable zip and a Scoop package, with no installer.
 
-1. Download [NextTodo-windows-x64-setup.exe](https://github.com/JunieXD/NextTodo/releases/latest/download/NextTodo-windows-x64-setup.exe) and double-click it.
-2. When "Windows protected your PC" appears, click "More info", then "Run anyway". As on macOS, the installer isn't signed, which costs money.
-3. Follow the installer; if the system lacks WebView2, it's downloaded automatically.
-   - A double-click installs for the current user only, without administrator rights.
-   - To install for every user of the computer, right-click the installer and choose "Run as administrator"; updates will ask for administrator rights too.
-   - An app installed already keeps updating the way it was installed; to switch, first uninstall it in Windows Settings.
-4. [Choose how to use it](./#modes).
+### Portable {#windows-portable}
+
+1. Download the latest `nexttodo-v<version>-windows-x64.zip` from [portable-releases](https://github.com/iceblyte/portable-releases/releases) and unpack it.
+2. Run `nexttodo-desktop.exe`. When "Windows protected your PC" appears, click "More info", then "Run anyway": the portable build isn't signed, which costs money.
+3. All data (settings, local-mode data, reminders, caches and WebView2 data) stays in the `data\` folder beside the executable and nothing is written to the registry; delete the folder to uninstall. Requires the WebView2 Runtime (Windows 10/11 usually includes it).
+4. Built-in "Check for updates" downloads new versions from portable-releases, verifies SHA-256, replaces the program files on restart and keeps `data`.
+5. [Choose how to use it](./#modes).
+
+### Scoop {#windows-scoop}
+
+Run this in PowerShell:
+
+```powershell
+scoop bucket add iceblyte https://github.com/iceblyte/scoop-bucket
+scoop install iceblyte/nexttodo
+```
+
+Data lives in `%USERPROFILE%\scoop\persist\nexttodo\data` (or your custom Scoop root); update with `scoop update nexttodo` and uninstall with `scoop uninstall nexttodo`. When installed by Scoop, the app's "Check for updates" only points to `scoop update nexttodo`, and Scoop's shim provides the `nexttodo` command.
 
 ### Tray and mini window {#windows-tray}
 

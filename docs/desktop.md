@@ -244,7 +244,7 @@ Windows 便携版和 Scoop 版不修改用户 PATH 注册表：Scoop 版的 mani
   - 直接从下载的磁盘映像或“下载”文件夹打开时，系统把 App 放在随机的只读路径里运行（App Translocation），链接会失效。这时提示“请先把 NextTodo 移到“应用程序”文件夹”。
   - shell 的 PATH 由用户自己的配置决定，别的目录里的 `nexttodo`（比如 `cargo install` 装的）可能排在前面。App 管不到这一点，[教程](https://juniexd.github.io/NextTodo/guide/agent#cli)里教用户用 `which -a nexttodo` 检查。
   - `/usr/local/bin/nexttodo` 已经是别的文件，或指向别处的链接（比如自己装的命令行，或移动位置前的这个 App）时，显示“已有另一个 nexttodo”，按钮是“替换”，确认后才覆盖。
-- Windows：
+- Windows（上游 NSIS 安装包；本 fork 的便携版和 Scoop 版见上）：
   - PATH 由 PowerShell 写入：读出注册表里的原值（不展开 `%变量%`），把目录加在最前面，排在用户以别的方式装的命令行之前，再按 `REG_EXPAND_SZ` 写回，再像系统设置那样向所有窗口广播 `WM_SETTINGCHANGE`，之后新打开的终端就能用。外壳禁止 `unsafe`，所以由 PowerShell 调用这个 Win32 API。脚本用 `-EncodedCommand` 传入，不受命令行引号转义的影响；出错即停，报告失败。
   - 运行中的 `nexttodo mcp` 会占住命令行文件，安装程序不能覆盖它，但可以改名。安装程序的钩子（`src-tauri/windows/hooks.nsh`）在写入前先删旧文件，删不掉（正被占用）就改成临时文件名，并删掉以前留下的、已经没有程序占用的旧文件。
   - 系统的 PATH 排在用户的前面，那里有别的 `nexttodo` 时仍会先用它。往系统 PATH 里放命令行要管理员手动操作，很少见，App 不去解析完整的 PATH，[教程](https://juniexd.github.io/NextTodo/guide/agent#cli)里教用户用 `where.exe nexttodo` 检查。
@@ -259,7 +259,9 @@ Windows 便携版和 Scoop 版不修改用户 PATH 注册表：Scoop 版的 mani
 
 ## 构建
 
-都在 Mac 上构建，在 `apps/desktop` 下运行；Linux 版在 Mac 的 Docker 里编译。更新包要用更新密钥签名，打包前设好[更新](#更新)里的两个环境变量，没有它们打包会失败。
+上游的安装包都在 Mac 上构建，在 `apps/desktop` 下运行；Linux 版在 Mac 的 Docker 里编译。更新包要用更新密钥签名，打包前设好[更新](#更新)里的两个环境变量，没有它们打包会失败。
+
+本 fork 的 Windows 便携版在 Windows 上构建：`deploy/package-windows-portable.ps1` 先构建网页端和随包命令行，再以 `--no-bundle` 构建桌面程序，组装成 `nexttodo-v<版本>-windows-x64\` 并打成 zip，版本为 `deploy/version` 加 `git rev-list --count HEAD`；产物和 `SHA256SUMS.txt` 发布到 [portable-releases](https://github.com/iceblyte/portable-releases)，Scoop 清单位于 [scoop-bucket](https://github.com/iceblyte/scoop-bucket)。下面的 Mac 构建和上游 NSIS 安装包说明仍保留。
 
 Tauri 构建前先运行 `apps/desktop/cli.sh`（`beforeBuildCommand`、`beforeDevCommand`），编译目标平台的[命令行](#命令行)，放进 `src-tauri/binaries/`。直接用 `cargo` 编译或检查外壳前，先运行一次 `./cli.sh`。
 
@@ -267,7 +269,7 @@ Tauri 构建前先运行 `apps/desktop/cli.sh`（`beforeBuildCommand`、`beforeD
 |---|---|---|
 | macOS（Apple 芯片） | `pnpm tauri build --bundles app,dmg` | `.app`、`.dmg` 和更新包 |
 | macOS（Intel） | `pnpm tauri build --target x86_64-apple-darwin --bundles app,dmg` | `.app`、`.dmg` 和更新包 |
-| Windows（x64） | `pnpm tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc --bundles nsis` | NSIS 安装程序和它的签名 |
+| Windows（x64，上游 NSIS 安装包） | `pnpm tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc --bundles nsis` | NSIS 安装程序和它的签名 |
 | Linux（x86_64） | `./linux.sh` | AppImage、deb、rpm 和它们的签名 |
 
 - release 版去掉符号表（`strip = true`）：macOS 上的主程序从约 43.8 MB 减到 31.9 MB，dmg 小约 1.5 MB；Windows 的符号本来就不在 exe 里，大小不变。panic 的消息和触发的位置照样有，设了 `RUST_BACKTRACE` 时调用栈里只剩地址、没有函数名。不开 LTO：它只再省约 4 MB 装好后的大小，下载不变，却让构建的内存峰值到 2.4 GB（thin 也有 2 GB），超过 Linux 版构建所在 Docker 的 2 GB。

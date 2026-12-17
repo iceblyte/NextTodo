@@ -43,6 +43,8 @@ Linux 上装 deb 的，命令行随 App 装好了。
 2. macOS 上可能会弹出系统的密码框，输入登录密码确认。
 3. 新打开一个终端窗口，运行 `nexttodo --version`，显示的版本应和“设置 → 关于”里的 App 版本相同。
 
+Windows 便携版和 Scoop 版的命令行随 App 提供，不需要点“安装”：便携版直接使用程序目录下的 `bin\nexttodo.exe`（不修改系统 PATH）；Scoop 安装后由 Scoop 的 shim 提供 `nexttodo` 命令，可直接在终端运行。
+
 版本不同，说明以前用别的方式装过命令行，终端用的是那一个：
 
 1. 查看终端实际用的是哪个：macOS 和 Linux 上运行 `which -a nexttodo`，Windows 上运行 `where.exe nexttodo`（PowerShell 和命令提示符都适用），第一行就是。

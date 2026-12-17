@@ -11,7 +11,8 @@ NextTodo 是一个待办应用。和普通待办不同的是，事项之间可�
 | 鸿蒙 | 用侧载工具安装 [NextTodo-harmony.hap](https://github.com/JunieXD/NextTodo/releases/latest/download/NextTodo-harmony.hap)，见[下载和安装](./install#harmonyos) | HarmonyOS 5 及以上 |
 | macOS | [NextTodo-macos-arm64.dmg](https://github.com/JunieXD/NextTodo/releases/latest/download/NextTodo-macos-arm64.dmg) | Apple 芯片，macOS 14 及以上 |
 | macOS | [NextTodo-macos-x64.dmg](https://github.com/JunieXD/NextTodo/releases/latest/download/NextTodo-macos-x64.dmg) | Intel 芯片，macOS 14 及以上 |
-| Windows | [NextTodo-windows-x64-setup.exe](https://github.com/JunieXD/NextTodo/releases/latest/download/NextTodo-windows-x64-setup.exe) | Windows 10 或 11，x64 |
+| Windows | 从 [portable-releases](https://github.com/iceblyte/portable-releases/releases) 下载最新 `nexttodo-v<版本>-windows-x64.zip`，见[下载和安装](./install#windows) | Windows 10 或 11，x64 |
+| Windows | 用 [Scoop](https://scoop.sh) 安装 `iceblyte/nexttodo`，见[下载和安装](./install#windows) | Windows 10 或 11，x64 |
 | Linux | [NextTodo-linux-x64.deb](https://github.com/JunieXD/NextTodo/releases/latest/download/NextTodo-linux-x64.deb) | Ubuntu 22.04、Debian 12 及更新的版本，x86_64 |
 | Linux | [NextTodo-linux-x64.rpm](https://github.com/JunieXD/NextTodo/releases/latest/download/NextTodo-linux-x64.rpm) | Fedora 38、openSUSE Tumbleweed 及更新的版本，x86_64 |
 | Linux | [NextTodo-linux-x64.AppImage](https://github.com/JunieXD/NextTodo/releases/latest/download/NextTodo-linux-x64.AppImage) | 其他发行版，glibc 2.39 及以上，x86_64 |

@@ -9,7 +9,7 @@ QQ 群里问得多的问题。每条先说结论，详细的步骤点链接去�
 | 设备 | 下载 |
 |---|---|
 | Android 手机 | `NextTodo-android.apk` |
-| Windows 电脑 | `NextTodo-windows-x64-setup.exe` |
+| Windows 电脑 | 从 [portable-releases](https://github.com/iceblyte/portable-releases/releases) 下载 `nexttodo-v<版本>-windows-x64.zip`，或用 Scoop 安装 `iceblyte/nexttodo` |
 | Linux 电脑（Ubuntu、Debian 等） | `NextTodo-linux-x64.deb` |
 | Linux 电脑（Fedora、openSUSE） | `NextTodo-linux-x64.rpm` |
 | Linux 电脑（其他发行版） | `NextTodo-linux-x64.AppImage` |
@@ -19,15 +19,15 @@ QQ 群里问得多的问题。每条先说结论，详细的步骤点链接去�
 | iPhone | 不直接下载，用 SideStore 安装，见 [iOS](./install#ios) |
 | 鸿蒙手机（HarmonyOS 5 及以上） | `NextTodo-harmony.hap`，用侧载工具安装，见[鸿蒙](./install#harmonyos) |
 
-小写的 `nexttodo-` 开头的是给 agent 用的[命令行](./agent#cli)，`nexttodo-server-` 开头的是不用 Docker 时的[服务端](./server#no-docker)，都不是 App；其余的 `.tar.gz`、`.sig`、`.json` 和 `SHA256SUMS` 是自动更新和校验用的。普通用户都不用下。
+小写的 `nexttodo-` 开头的是给 agent 用的[命令行](./agent#cli)，`nexttodo-server-` 开头的是不用 Docker 时的[服务端](./server#no-docker)，都不是 App；其余的 `.tar.gz`、`.sig`、`.json` 和 `SHA256SUMS` 是自动更新和校验用的。普通用户都不用下。Windows 便携版和 Scoop 版的命令行随 App 提供（`bin\nexttodo.exe`，Scoop 下为 `nexttodo` shim），不需要单独下载。
 
 ### Edge 提示“通常不会下载”，安装包被拦下了 {#edge-download}
 
-Windows 安装程序没有付费签名，下载的人又不多，Edge 会把它拦下。在下载列表里把鼠标移到这一项上，点右边的“…”，选“保留”；弹出提示时点“显示更多”，再点“仍然保留”。运行时 Windows 还会提示一次，见 [Windows](./install#windows)。
+Windows 便携包没有付费签名，下载的人又不多，Edge 会把它拦下。在下载列表里把鼠标移到这一项上，点右边的“…”，选“保留”；弹出提示时点“显示更多”，再点“仍然保留”。运行时 Windows 还会提示一次，见 [Windows](./install#windows)。
 
 ### App 说已是最新版本，GitHub 上却有更新的版本？ {#app-update}
 
-连接服务器时，Android、macOS 和 Windows 的 App 从这台服务器获取更新，最多更新到服务器的版本，所以要先升级服务器：管理员在“设置 → 服务器”里点“升级”；没有“升级”按钮或升级失败时，用命令升级，见[升级](./server#升级)。服务器升级后，App 会自动获取新版本，也可以在“设置 → 关于”里点“App 版本”立即检查。
+连接服务器时，Android、macOS 和 Windows 的 App 从这台服务器获取更新，最多更新到服务器的版本，所以要先升级服务器：管理员在“设置 → 服务器”里点“升级”；没有“升级”按钮或升级失败时，用命令升级，见[升级](./server#升级)。服务器升级后，App 会自动获取新版本，也可以在“设置 → 关于”里点“App 版本”立即检查。Windows 便携版的内置更新从 [portable-releases](https://github.com/iceblyte/portable-releases) 获取新版本；Scoop 安装的用 `scoop update nexttodo` 更新。
 
 iPhone 和 Linux 上的 App，以及本机模式，不经过服务器，直接从 GitHub 获取更新（GitHub 慢时自动改从国内镜像下载）。
 

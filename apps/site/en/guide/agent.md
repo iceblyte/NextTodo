@@ -43,6 +43,8 @@ On Linux with the deb, the command line came with the app.
 2. On macOS the system may ask for your login password to confirm.
 3. Open a new terminal window and run `nexttodo --version`: it should match the "App version" in "Settings → About".
 
+The Windows portable and Scoop builds bundle the command line with the app, with no "Install" step: the portable build uses `bin\nexttodo.exe` in the app folder (leaving the system PATH untouched); under Scoop, Scoop's shim provides the `nexttodo` command in the terminal.
+
 If it doesn't, you installed the command line another way before, and the terminal uses that one:
 
 1. To see which one it uses, run `which -a nexttodo` on macOS and Linux, or `where.exe nexttodo` on Windows (in PowerShell or the Command Prompt): it's the first line.
